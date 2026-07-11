@@ -1,0 +1,305 @@
+import React, { useState, useEffect } from 'react';
+import { useSelector } from 'react-redux';
+import { Link } from 'react-router-dom';
+import { 
+  TrendingUp, ShieldAlert, Users, Award, DollarSign, Calendar, BarChart3, PieChart, 
+  Target, Sparkles, ChevronRight, RefreshCw, AlertCircle, PlayCircle, Info, Clock
+} from 'lucide-react';
+
+export default function AgentStrategy() {
+  const { user } = useSelector(s => s.auth);
+  
+  // Real-time simulated states for dynamic dashboard feel
+  const [livePayout, setLivePayout] = useState(14258900);
+  const [liveClaimsProcessed, setLiveClaimsProcessed] = useState(1284);
+  const [liveFraudPrevented, setLiveFraudPrevented] = useState(38);
+  const [activeUsers, setActiveUsers] = useState(148);
+  const [isRefreshing, setIsRefreshing] = useState(false);
+
+  // Simulate real-time claim volume fluctuations
+  useEffect(() => {
+    const interval = setInterval(() => {
+      // Small random increments to simulate live activity
+      setLivePayout(prev => prev + Math.floor(Math.random() * 850) + 150);
+      
+      if (Math.random() > 0.7) {
+        setLiveClaimsProcessed(prev => prev + 1);
+      }
+      if (Math.random() > 0.95) {
+        setLiveFraudPrevented(prev => prev + 1);
+      }
+      
+      // Randomly change active online customers/users slightly
+      setActiveUsers(prev => {
+        const change = Math.floor(Math.random() * 5) - 2;
+        const nextVal = prev + change;
+        return nextVal > 120 && nextVal < 180 ? nextVal : prev;
+      });
+    }, 4000);
+
+    return () => clearInterval(interval);
+  }, []);
+
+  const handleManualRefresh = () => {
+    setIsRefreshing(true);
+    setTimeout(() => {
+      setIsRefreshing(false);
+    }, 800);
+  };
+
+  const strategicGoals = [
+    {
+      title: "Loss Ratio Optimization",
+      metric: "Target: < 62%",
+      current: "Current: 59.4%",
+      status: "On Track",
+      color: "border-emerald-500 text-emerald-600 bg-emerald-50",
+      desc: "Balancing fair claim payouts with policy pricing models to protect capital reserves."
+    },
+    {
+      title: "Fraud Minimization Rate",
+      metric: "Target: > 98%",
+      current: "Current: 98.6%",
+      status: "Exceptional",
+      color: "border-blue-500 text-blue-600 bg-blue-50",
+      desc: "Identifying and blocking fabricated or double-submitted claims using AI risk score audit."
+    },
+    {
+      title: "SLA Resolution Speed",
+      metric: "Target: < 48h",
+      current: "Current: 36.5h",
+      status: "Fast-Tracked",
+      color: "border-purple-500 text-purple-600 bg-purple-50",
+      desc: "Accelerating average document audits, query resolutions, and agent signature times."
+    },
+    {
+      title: "Customer CSAT Score",
+      metric: "Target: > 4.6/5.0",
+      current: "Current: 4.8/5.0",
+      status: "Excellent",
+      color: "border-amber-500 text-amber-600 bg-amber-50",
+      desc: "Ensuring transparency, friendly explanations, and hassle-free bank account KYC payouts."
+    }
+  ];
+
+  const insuranceStats = [
+    { category: "Health Insurance", share: 45, claims: 578, payout: "₹64.2L", risk: "Low", riskColor: "text-emerald-600" },
+    { category: "Auto Insurance", share: 30, claims: 385, payout: "₹42.8L", risk: "Medium", riskColor: "text-amber-600" },
+    { category: "Home Insurance", share: 15, claims: 192, payout: "₹21.4L", risk: "Low", riskColor: "text-emerald-600" },
+    { category: "Life Insurance", share: 10, claims: 129, payout: "₹14.2L", risk: "High", riskColor: "text-rose-600" }
+  ];
+
+  return (
+    <div className="min-h-screen bg-slate-50 font-sans">
+      {/* Strategic Header */}
+      <div className="bg-gradient-to-br from-[#0c2d57] via-[#0e3b6e] to-[#164e8c] text-white">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16">
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-8">
+            <div className="space-y-4 max-w-2xl">
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 bg-white/10 border border-white/20 text-blue-200 text-xs font-bold rounded-full">
+                <Target className="w-3.5 h-3.5" /> Corporate Strategy Division
+              </span>
+              <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight">
+                Business Strategy & Insights
+              </h1>
+              <p className="text-blue-200 text-sm sm:text-base leading-relaxed">
+                Analyze real-time claim distribution metrics, performance targets, and risk metrics to align operations with ClaimNest's long-term business strategy.
+              </p>
+            </div>
+            
+            {/* Live Stats Board */}
+            <div className="bg-white/10 border border-white/15 rounded-2xl p-6 backdrop-blur-md min-w-[280px] lg:w-96 shadow-xl relative overflow-hidden">
+              <div className="absolute top-2 right-2">
+                <button 
+                  onClick={handleManualRefresh}
+                  className="p-1.5 hover:bg-white/15 rounded-lg transition-all text-blue-200 hover:text-white"
+                  title="Force Live Data Sync"
+                >
+                  <RefreshCw className={`w-4 h-4 ${isRefreshing ? 'animate-spin text-white' : ''}`} />
+                </button>
+              </div>
+              <p className="text-xs font-semibold uppercase tracking-wider text-blue-300">Live Payout Settlement Ledger</p>
+              <p className="text-3xl sm:text-4xl font-black mt-2 font-mono text-emerald-400">
+                ₹{livePayout.toLocaleString('en-IN')}
+              </p>
+              <div className="grid grid-cols-2 gap-4 mt-6 pt-4 border-t border-white/10 text-xs text-blue-200">
+                <div>
+                  <p className="text-slate-400">Claims Authorized</p>
+                  <p className="text-lg font-bold text-white mt-0.5">{liveClaimsProcessed}</p>
+                </div>
+                <div>
+                  <p className="text-slate-400">Fraud Audited & Blocked</p>
+                  <p className="text-lg font-bold text-white mt-0.5">{liveFraudPrevented} cases</p>
+                </div>
+                <div>
+                  <p className="text-slate-400">Active Live Portals</p>
+                  <p className="text-lg font-bold text-emerald-400 mt-0.5 flex items-center gap-1.5">
+                    <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                    {activeUsers} online
+                  </p>
+                </div>
+                <div>
+                  <p className="text-slate-400">Audit Efficiency</p>
+                  <p className="text-lg font-bold text-white mt-0.5">99.4%</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Main Operational Strategy Grid */}
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-12">
+        
+        {/* Row 1: KPI Targets */}
+        <div>
+          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-end mb-6 gap-2">
+            <div>
+              <h2 className="text-2xl font-extrabold text-slate-800">Operational Excellence KPIs</h2>
+              <p className="text-sm text-slate-500">Key metrics monitored daily for agent underwriting standards.</p>
+            </div>
+            <div className="text-xs font-bold text-[#0c2d57] bg-blue-50 px-3 py-1 rounded-full border border-blue-100 flex items-center gap-1">
+              <Sparkles className="w-3.5 h-3.5" /> Updated Realtime
+            </div>
+          </div>
+          
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+            {strategicGoals.map((g, i) => (
+              <div key={i} className="bg-white rounded-2xl border border-slate-100 p-6 shadow-sm flex flex-col justify-between hover:shadow-md transition-shadow">
+                <div>
+                  <div className="flex items-center justify-between mb-4">
+                    <h3 className="font-bold text-slate-800 text-base">{g.title}</h3>
+                    <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${g.color}`}>{g.status}</span>
+                  </div>
+                  <p className="text-slate-500 text-xs leading-relaxed mb-4">{g.desc}</p>
+                </div>
+                <div className="pt-3 border-t border-slate-50 flex items-center justify-between text-xs font-semibold">
+                  <span className="text-slate-400">{g.metric}</span>
+                  <span className="text-[#0c2d57] font-bold">{g.current}</span>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Row 2: Insurance Distribution & Customer Performance Metrics */}
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+          
+          {/* Insurance Distribution */}
+          <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-6 lg:col-span-2 space-y-6">
+            <div>
+              <h3 className="text-lg font-extrabold text-slate-800 flex items-center gap-2">
+                <BarChart3 className="w-5 h-5 text-[#0c2d57]" /> Claims Value & Insurance Distribution
+              </h3>
+              <p className="text-xs text-slate-400 mt-0.5">Underwriting allocation split by active insurance categories.</p>
+            </div>
+            
+            <div className="space-y-4">
+              {insuranceStats.map((item, i) => (
+                <div key={i} className="space-y-2">
+                  <div className="flex items-center justify-between text-xs font-bold text-slate-700">
+                    <span className="flex items-center gap-2">
+                      <span className="w-2.5 h-2.5 rounded-full bg-[#0c2d57]"></span>
+                      {item.category}
+                    </span>
+                    <span>{item.share}% share ({item.claims} claims)</span>
+                  </div>
+                  <div className="w-full bg-slate-100 rounded-full h-3 overflow-hidden">
+                    <div 
+                      className="bg-gradient-to-r from-[#0c2d57] to-[#1f5da6] h-full rounded-full transition-all duration-1000" 
+                      style={{ width: `${item.share}%` }}
+                    />
+                  </div>
+                  <div className="flex justify-between items-center text-[10px] text-slate-400 font-semibold pt-0.5">
+                    <span>Settled: <strong className="text-slate-600">{item.payout}</strong></span>
+                    <span>Underwriting Risk Level: <strong className={item.riskColor}>{item.risk}</strong></span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Customer Satisfaction Indicators */}
+          <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-6 space-y-6 flex flex-col justify-between">
+            <div className="space-y-2">
+              <h3 className="text-lg font-extrabold text-slate-800 flex items-center gap-2">
+                <Users className="w-5 h-5 text-[#0c2d57]" /> Customer Metrics
+              </h3>
+              <p className="text-xs text-slate-400">Analyzing turnaround and sentiment score.</p>
+            </div>
+
+            <div className="space-y-5 py-4">
+              <div className="bg-slate-50 border border-slate-100 rounded-xl p-4 flex items-center gap-4">
+                <div className="w-10 h-10 bg-amber-50 rounded-lg flex items-center justify-center shrink-0 border border-amber-100">
+                  <Award className="w-5 h-5 text-amber-600" />
+                </div>
+                <div>
+                  <p className="text-xs font-semibold text-slate-400">Net Promoter Score (NPS)</p>
+                  <p className="text-xl font-extrabold text-slate-800">76 <span className="text-xs text-emerald-600 font-bold">(Excellent)</span></p>
+                </div>
+              </div>
+
+              <div className="bg-slate-50 border border-slate-100 rounded-xl p-4 flex items-center gap-4">
+                <div className="w-10 h-10 bg-blue-50 rounded-lg flex items-center justify-center shrink-0 border border-blue-100">
+                  <Clock className="w-5 h-5 text-blue-600" />
+                </div>
+                <div>
+                  <p className="text-xs font-semibold text-slate-400">Avg. Payout Wire Speed</p>
+                  <p className="text-xl font-extrabold text-slate-800">4.8 days</p>
+                </div>
+              </div>
+            </div>
+
+            <div className="bg-blue-50 border border-blue-100 rounded-xl p-3.5 text-xs text-blue-800 flex gap-2">
+              <Info className="w-4 h-4 shrink-0 text-blue-600" />
+              <span><strong>Strategy note:</strong> Accelerating KYC verification checks cuts average payout speed by 1.2 days.</span>
+            </div>
+          </div>
+
+        </div>
+
+        {/* Row 3: Corporate Strategic Rules & Instructions */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+          <div className="bg-white rounded-2xl border border-slate-100 p-6 shadow-sm space-y-4">
+            <h3 className="text-base font-extrabold text-slate-800">Claim Settlement Goals</h3>
+            <ul className="space-y-3.5">
+              {[
+                { title: "Enhance Digitization", desc: "Automate 100% of simple claim document checklists." },
+                { title: "Lower Claims Settlement Cycle Time", desc: "Reduce review times for verified network hospitalizations." },
+                { title: "Identify Potential Outliers", desc: "Escalate risk score > 70 to specialist audit team." },
+                { title: "Maximize Trust and Transparency", desc: "Provide detailed explanatory agent notes for all rejected claims." }
+              ].map((goal, index) => (
+                <li key={index} className="flex gap-3 items-start">
+                  <span className="w-5 h-5 rounded-full bg-slate-100 text-slate-700 font-bold flex items-center justify-center text-xs shrink-0 mt-0.5">{index + 1}</span>
+                  <div>
+                    <h4 className="text-sm font-bold text-slate-800">{goal.title}</h4>
+                    <p className="text-xs text-slate-500 mt-0.5">{goal.desc}</p>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          <div className="bg-white rounded-2xl border border-slate-100 p-6 shadow-sm flex flex-col justify-between">
+            <div>
+              <h3 className="text-base font-extrabold text-slate-800 mb-2">ClaimNest AI Strategy Advisor</h3>
+              <p className="text-xs text-slate-500 leading-relaxed mb-4">
+                Our embedded model computes risks, analyzes invoices against claim descriptions, and matches user policies in real-time. Make sure to consult the Floating AI Bot (bottom right) whenever you need tips on risk mitigation or audit instructions.
+              </p>
+            </div>
+            <div className="bg-[#0c2d57] text-white p-5 rounded-xl flex items-center justify-between gap-4">
+              <div>
+                <p className="font-bold text-sm">Need agent dashboard?</p>
+                <p className="text-[10px] text-blue-200">Switch back to manage claims</p>
+              </div>
+              <Link to="/agent/console" className="bg-white text-[#0c2d57] px-4 py-2 rounded-lg font-bold text-xs hover:bg-slate-100 transition-colors flex items-center gap-1">
+                Go to Claims <ChevronRight className="w-3.5 h-3.5" />
+              </Link>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  );
+}

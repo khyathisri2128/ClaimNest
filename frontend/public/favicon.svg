@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <!-- Shield body -->
+  <path d="M32 4L8 14v16c0 14.4 10.3 27.8 24 31 13.7-3.2 24-16.6 24-31V14L32 4z" fill="#0c2d57"/>
+  <!-- Inner shield highlight -->
+  <path d="M32 10L13 18.5V30c0 11.5 8.2 22.2 19 24.8 10.8-2.6 19-13.3 19-24.8V18.5L32 10z" fill="#0f3d75"/>
+  <!-- Checkmark -->
+  <path d="M22 32l7 7 13-14" stroke="#34d399" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- Top shine -->
+  <path d="M32 4L8 14v4l24-10 24 10v-4L32 4z" fill="white" opacity="0.12"/>
+</svg>
