@@ -20,8 +20,14 @@ const sendOTPCode = async (email) => {
   const otpCode = Math.floor(100000 + Math.random() * 900000).toString();
   await OTP.create({ email, otp: otpCode });
 
+  console.log(`[DEVELOPMENT] Generated OTP Code for ${email}: ${otpCode}`);
+
   const message = `Your OTP for ClaimNest is ${otpCode}. It is valid for 5 minutes.`;
-  await sendEmail({ email, subject: 'ClaimNest OTP Verification', message });
+  try {
+    await sendEmail({ email, subject: 'ClaimNest OTP Verification', message });
+  } catch (err) {
+    console.error(`Failed to send email OTP to ${email}: ${err.message}. Use console code above.`);
+  }
 };
 
 // Register Customer

@@ -14,7 +14,7 @@ const claimSchema = new mongoose.Schema({
   },
   status: { 
     type: String, 
-    enum: ['Pending', 'Under Review', 'Approved', 'Rejected', 'Settled'], 
+    enum: ['Pending', 'Under Review', 'Approved', 'Rejected', 'Settlement Processing', 'Settled'], 
     default: 'Pending' 
   },
   customer: { type: mongoose.Schema.Types.ObjectId, ref: 'Customer', required: true },
@@ -24,6 +24,12 @@ const claimSchema = new mongoose.Schema({
     filename: { type: String, required: true },
     originalName: { type: String, required: true },
     contentType: { type: String }
+  }],
+  timeline: [{
+    stage: { type: String, required: true },
+    title: { type: String, required: true },
+    timestamp: { type: Date, default: Date.now },
+    activityDetails: { type: String }
   }],
   aiAnalysis: { type: Object },
   kycDetails: {

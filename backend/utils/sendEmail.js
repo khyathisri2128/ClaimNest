@@ -21,6 +21,8 @@ const sendEmail = async (options) => {
     text: options.message,
   };
 
+  console.log(`[EMAIL SENT] To: ${options.email} | Subject: ${options.subject} | Message: ${options.message}`);
+
   await transporter.sendMail(mailOptions);
 };
 

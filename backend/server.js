@@ -26,6 +26,21 @@ const io = new Server(server, {
 
 io.on('connection', (socket) => {
   console.log(`New client connected: ${socket.id}`);
+
+  // Customer joins their private room so the server can emit targeted notifications
+  socket.on('joinCustomerRoom', (customerId) => {
+    if (customerId) {
+      socket.join(`customer:${customerId}`);
+      console.log(`Socket ${socket.id} joined room customer:${customerId}`);
+    }
+  });
+
+  socket.on('leaveCustomerRoom', (customerId) => {
+    if (customerId) {
+      socket.leave(`customer:${customerId}`);
+    }
+  });
+
   socket.on('disconnect', () => {
     console.log(`Client disconnected: ${socket.id}`);
   });

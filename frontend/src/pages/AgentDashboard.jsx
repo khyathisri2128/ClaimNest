@@ -15,9 +15,447 @@ const STATUS_STYLES = {
   'Under Review': 'bg-amber-50 text-amber-700 border-amber-200',
   Approved: 'bg-emerald-50 text-emerald-700 border-emerald-200',
   Rejected: 'bg-red-50 text-red-700 border-red-200',
+  'Settlement Processing': 'bg-sky-50 text-sky-700 border-sky-200',
+  Settled: 'bg-purple-50 text-purple-700 border-purple-200',
 };
-const STATUS_STEPS = ['Pending', 'Under Review', 'Approved', 'Rejected'];
+const STATUS_STEPS = ['Pending', 'Under Review', 'Approved', 'Settlement Processing', 'Settled'];
 const INSURANCE_ICONS = { Health: HeartPulse, Auto: Car, Home, Life: Users };
+
+const renderStepper = (claim) => {
+  if (!claim) return null;
+  const status = claim.status;
+  const hasKyc = !!claim.kycDetails?.submittedAt;
+  
+  // Define 7 stages
+  const stages = [
+    { label: 'Submitted', key: 'Submitted' },
+    { label: 'Docs Verified', key: 'Verified' },
+    { label: 'In Review', key: 'Review' },
+    { label: status === 'Rejected' ? 'Rejected' : 'Approved', key: 'Decision' },
+    { label: 'KYC Completed', key: 'KYC' },
+    { label: 'Processing', key: 'Processing' },
+    { label: 'Settled', key: 'Settled' }
+  ];
+
+  // Determine current active stage index
+  let activeIndex = 0;
+  if (status === 'Pending') {
+    activeIndex = (claim.documents && claim.documents.length > 0) ? 2 : 1;
+  } else if (status === 'Under Review') {
+    activeIndex = 2;
+  } else if (status === 'Approved') {
+    activeIndex = hasKyc ? 5 : 4;
+  } else if (status === 'Settlement Processing') {
+    activeIndex = 5;
+  } else if (status === 'Settled') {
+    activeIndex = 6;
+  } else if (status === 'Rejected') {
+    activeIndex = 3;
+  }
+
+  return (
+    <div className="w-full py-4 mb-6 border-b border-slate-100">
+      <div className="flex items-center justify-between">
+        {stages.map((stage, idx) => {
+          const isCompleted = idx < activeIndex || (status === 'Settled' && idx === 6);
+          const isCurrent = idx === activeIndex && status !== 'Settled';
+          const isUpcoming = idx > activeIndex && (status !== 'Settled');
+          const isRejectedStage = status === 'Rejected' && idx === 3;
+          
+          let circleBg = 'bg-slate-100 border-slate-200 text-slate-400';
+          let textColor = 'text-slate-400';
+          let circleContent = idx + 1;
+
+          if (isCompleted) {
+            circleBg = 'bg-emerald-500 border-emerald-600 text-white';
+            textColor = 'text-emerald-700 font-bold';
+            circleContent = '✓';
+          } else if (isRejectedStage) {
+            circleBg = 'bg-red-500 border-red-600 text-white';
+            textColor = 'text-red-700 font-bold';
+            circleContent = '✗';
+          } else if (isCurrent) {
+            circleBg = 'bg-[#0c2d57] border-[#0c2d57] text-white animate-pulse';
+            textColor = 'text-[#0c2d57] font-semibold';
+          }
+
+          return (
+            <div key={idx} className="flex-1 flex flex-col items-center relative">
+              {/* Connecting line */}
+              {idx < stages.length - 1 && (
+                <div className={`absolute top-4 left-[50%] right-[-50%] h-0.5 z-0 ${
+                  idx < activeIndex ? 'bg-emerald-500' : 'bg-slate-200'
+                }`} />
+              )}
+              
+              {/* Circle */}
+              <div className={`w-8 h-8 rounded-full border-2 flex items-center justify-center text-xs font-semibold z-10 ${circleBg} shadow-sm transition-all`}>
+                {circleContent}
+              </div>
+              
+              {/* Label */}
+              <span className={`text-[10px] mt-2 text-center font-medium ${textColor} max-w-[70px] truncate hidden md:block`}>
+                {stage.label}
+              </span>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+};
+
+const renderTimeline = (claim) => {
+  if (!claim) return null;
+  const timeline = claim.timeline || [];
+  
+  const formatTime = (dateStr) => {
+    if (!dateStr) return '';
+    const d = new Date(dateStr);
+    const day = d.getDate();
+    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    const month = months[d.getMonth()];
+    let hours = d.getHours();
+    const minutes = String(d.getMinutes()).padStart(2, '0');
+    const ampm = hours >= 12 ? 'PM' : 'AM';
+    hours = hours % 12;
+    hours = hours ? hours : 12;
+    return `${day} ${month}, ${hours}:${minutes} ${ampm}`;
+  };
+
+  const items = [];
+  const status = claim.status;
+  const hasKyc = !!claim.kycDetails?.submittedAt;
+  const agentName = claim.assignedTo?.name || 'Rahul';
+  const createdAt = claim.createdAt || new Date();
+  const updatedAt = claim.updatedAt || new Date();
+
+  // Helper to filter timeline entries by stage
+  const getDbEntries = (stageName) => {
+    return timeline.filter(t => t.stage === stageName);
+  };
+
+  // Stage 1: Claim Submitted
+  const submittedEntries = getDbEntries('Claim Submitted');
+  if (submittedEntries.length > 0) {
+    submittedEntries.forEach(e => {
+      items.push({
+        type: 'completed',
+        title: e.title,
+        time: formatTime(e.timestamp),
+        desc: e.activityDetails
+      });
+    });
+  } else {
+    items.push({
+      type: 'completed',
+      title: 'Claim submitted',
+      time: formatTime(createdAt),
+      desc: 'Claim folder opened online'
+    });
+  }
+
+  // Stage 2: Documents Verified
+  const docEntries = getDbEntries('Documents Verified');
+  const hasDocs = claim.documents && claim.documents.length > 0;
+  if (docEntries.length > 0) {
+    docEntries.forEach(e => {
+      items.push({
+        type: 'completed',
+        title: e.title,
+        time: formatTime(e.timestamp),
+        desc: e.activityDetails
+      });
+    });
+  } else if (hasDocs) {
+    items.push({
+      type: 'completed',
+      title: 'Documents received',
+      time: formatTime(createdAt),
+      desc: `${claim.documents.length} document(s) uploaded successfully`
+    });
+  } else if (status === 'Pending') {
+    items.push({
+      type: 'current',
+      title: 'Awaiting Document Upload',
+      desc: 'Please upload supporting documents to proceed with verification.'
+    });
+  } else {
+    items.push({
+      type: 'completed',
+      title: 'Documents received',
+      time: formatTime(createdAt),
+      desc: 'No additional documents uploaded'
+    });
+  }
+
+  // Stage 3: Under Review
+  const reviewEntries = getDbEntries('Under Review');
+  if (status === 'Pending') {
+    if (hasDocs) {
+      items.push({
+        type: 'current',
+        title: 'Awaiting Agent Assignment',
+        desc: 'Claim is queued for manual agent review.'
+      });
+    }
+    items.push({ type: 'upcoming', title: 'Decision pending' });
+    items.push({ type: 'upcoming', title: 'KYC Verification' });
+    items.push({ type: 'upcoming', title: 'Settlement Processing' });
+    items.push({ type: 'upcoming', title: 'Settled' });
+  } else if (status === 'Under Review') {
+    if (reviewEntries.length > 0) {
+      reviewEntries.forEach(e => {
+        items.push({
+          type: e.title.startsWith('Assigned') ? 'completed' : 'current',
+          title: e.title,
+          time: formatTime(e.timestamp),
+          desc: e.activityDetails
+        });
+      });
+      const hasUnderReviewText = reviewEntries.some(e => e.stage === 'Under Review' && e.title.toLowerCase().includes('review'));
+      if (!hasUnderReviewText) {
+        items.push({
+          type: 'current',
+          title: 'Under review',
+          desc: `Agent ${agentName} is verifying the uploaded files.`
+        });
+      }
+    } else {
+      if (claim.assignedTo) {
+        items.push({
+          type: 'completed',
+          title: `Assigned to Agent ${agentName}`,
+          time: formatTime(updatedAt),
+          desc: 'Assigned for manual review'
+        });
+      }
+      items.push({
+        type: 'current',
+        title: 'Under review',
+        desc: `Agent ${agentName} is verifying the uploaded files.`
+      });
+    }
+    items.push({ type: 'upcoming', title: 'Decision pending' });
+    items.push({ type: 'upcoming', title: 'KYC Verification' });
+    items.push({ type: 'upcoming', title: 'Settlement Processing' });
+    items.push({ type: 'upcoming', title: 'Settled' });
+  } else {
+    // Approved, Rejected, Settlement Processing, Settled
+    if (reviewEntries.length > 0) {
+      reviewEntries.forEach(e => {
+        items.push({
+          type: 'completed',
+          title: e.title,
+          time: formatTime(e.timestamp),
+          desc: e.activityDetails
+        });
+      });
+    } else {
+      if (claim.assignedTo) {
+        items.push({
+          type: 'completed',
+          title: `Assigned to Agent ${agentName}`,
+          time: formatTime(updatedAt),
+          desc: 'Assigned for manual review'
+        });
+      }
+      items.push({
+        type: 'completed',
+        title: 'Under review',
+        time: formatTime(updatedAt),
+        desc: 'Agent manual verification completed'
+      });
+    }
+
+    // Stage 4: Decision (Approved or Rejected)
+    if (status === 'Rejected') {
+      const rejectedEntries = getDbEntries('Rejected');
+      if (rejectedEntries.length > 0) {
+        rejectedEntries.forEach(e => {
+          items.push({
+            type: 'rejected',
+            title: e.title,
+            time: formatTime(e.timestamp),
+            desc: e.activityDetails
+          });
+        });
+      } else {
+        items.push({
+          type: 'rejected',
+          title: 'Claim Rejected',
+          time: formatTime(updatedAt),
+          desc: `Rejected by Agent ${agentName}`
+        });
+      }
+    } else {
+      const approvedEntries = getDbEntries('Approved');
+      if (approvedEntries.length > 0) {
+        approvedEntries.forEach(e => {
+          items.push({
+            type: 'completed',
+            title: e.title,
+            time: formatTime(e.timestamp),
+            desc: e.activityDetails
+          });
+        });
+      } else {
+        items.push({
+          type: 'completed',
+          title: 'Claim Approved',
+          time: formatTime(updatedAt),
+          desc: `Approved by Agent ${agentName}`
+        });
+      }
+
+      // Stage 5: KYC Verification
+      const kycEntries = getDbEntries('KYC Completed');
+      if (kycEntries.length > 0) {
+        kycEntries.forEach(e => {
+          items.push({
+            type: 'completed',
+            title: e.title,
+            time: formatTime(e.timestamp),
+            desc: e.activityDetails
+          });
+        });
+      } else if (hasKyc) {
+        items.push({
+          type: 'completed',
+          title: 'KYC Completed',
+          time: formatTime(claim.kycDetails?.submittedAt || updatedAt),
+          desc: 'Aadhar, PAN, and Bank details verified'
+        });
+      } else {
+        items.push({
+          type: 'current',
+          title: 'KYC Completion Pending',
+          desc: 'Please submit your Aadhaar, PAN, and Bank details to initiate settlement.'
+        });
+        items.push({ type: 'upcoming', title: 'Settlement Processing' });
+        items.push({ type: 'upcoming', title: 'Settled' });
+      }
+
+      // If KYC completed, show Settlement stages
+      if (hasKyc || status === 'Settlement Processing' || status === 'Settled') {
+        // Stage 6: Settlement Processing
+        const processingEntries = getDbEntries('Settlement Processing');
+        if (status === 'Settlement Processing') {
+          if (processingEntries.length > 0) {
+            processingEntries.forEach(e => {
+              items.push({
+                type: 'current',
+                title: e.title,
+                time: formatTime(e.timestamp),
+                desc: e.activityDetails
+              });
+            });
+          } else {
+            items.push({
+              type: 'current',
+              title: 'Settlement Processing',
+              desc: 'Direct bank payout initiated. Funds will be sent in 5-7 working days.'
+            });
+          }
+          items.push({ type: 'upcoming', title: 'Settled' });
+        } else if (status === 'Settled') {
+          if (processingEntries.length > 0) {
+            processingEntries.forEach(e => {
+              items.push({
+                type: 'completed',
+                title: e.title,
+                time: formatTime(e.timestamp),
+                desc: e.activityDetails
+              });
+            });
+          } else {
+            items.push({
+              type: 'completed',
+              title: 'Settlement Processing',
+              time: formatTime(updatedAt),
+              desc: 'Direct bank payout processed'
+            });
+          }
+
+          // Stage 7: Settled
+          const settledEntries = getDbEntries('Settled');
+          if (settledEntries.length > 0) {
+            settledEntries.forEach(e => {
+              items.push({
+                type: 'completed',
+                title: e.title,
+                time: formatTime(e.timestamp),
+                desc: e.activityDetails
+              });
+            });
+          } else {
+            items.push({
+              type: 'completed',
+              title: 'Claim Settled',
+              time: formatTime(updatedAt),
+              desc: 'Direct payout processed. Funds sent to bank account.'
+            });
+          }
+        }
+      }
+    }
+  }
+
+  return (
+    <div className="flow-root">
+      <ul className="-mb-8">
+        {items.map((item, itemIdx) => (
+          <li key={itemIdx}>
+            <div className="relative pb-8">
+              {itemIdx !== items.length - 1 ? (
+                <span className="absolute top-4 left-4 -ml-px h-full w-0.5 bg-slate-200" aria-hidden="true" />
+              ) : null}
+              <div className="relative flex space-x-3">
+                <div>
+                  {item.type === 'completed' ? (
+                    <span className="h-8 w-8 rounded-full bg-emerald-50 border border-emerald-250 flex items-center justify-center text-emerald-600 font-bold text-sm shadow-sm">
+                      ✓
+                    </span>
+                  ) : item.type === 'rejected' ? (
+                    <span className="h-8 w-8 rounded-full bg-red-50 border border-red-200 flex items-center justify-center text-red-650 font-bold text-sm shadow-sm">
+                      ✗
+                    </span>
+                  ) : item.type === 'current' ? (
+                    <span className="h-8 w-8 rounded-full bg-blue-600 flex items-center justify-center text-white text-lg animate-pulse shadow-md">
+                      ●
+                    </span>
+                  ) : (
+                    <span className="h-8 w-8 rounded-full bg-slate-100 border border-slate-200 flex items-center justify-center text-slate-350 text-lg">
+                      ○
+                    </span>
+                  )}
+                </div>
+                <div className="flex-1 min-w-0 pt-1.5 flex justify-between gap-4">
+                  <div>
+                    <p className={`text-sm font-bold ${
+                      item.type === 'upcoming' ? 'text-slate-400' :
+                      item.type === 'rejected' ? 'text-red-650' : 'text-slate-800'
+                    }`}>
+                      {item.title}
+                    </p>
+                    {item.desc && (
+                      <p className="text-xs text-slate-500 mt-0.5 leading-relaxed">{item.desc}</p>
+                    )}
+                  </div>
+                  {item.time && (
+                    <div className="text-right text-xs whitespace-nowrap text-slate-400 font-semibold pt-0.5">
+                      {item.time}
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+};
 
 export default function AgentDashboard() {
   const dispatch = useDispatch();
@@ -334,7 +772,7 @@ export default function AgentDashboard() {
         {/* Filter & Search Bar */}
         <div className="bg-white rounded-2xl shadow-sm border border-slate-100 p-4 mb-6 flex flex-col sm:flex-row gap-3 items-start sm:items-center">
           <div className="flex gap-2 flex-wrap">
-            {['All', 'Pending', 'Under Review', 'Approved', 'Rejected'].map(f => (
+            {['All', 'Pending', 'Under Review', 'Approved', 'Settlement Processing', 'Settled', 'Rejected'].map(f => (
               <button
                 key={f}
                 onClick={() => setFilter(f)}
@@ -747,15 +1185,12 @@ export default function AgentDashboard() {
               )}
 
               {/* Status Progress */}
-              <div>
-                <p className="text-xs font-bold text-slate-500 uppercase tracking-wide mb-2">Progress — <span className="text-[#0c2d57]">{selectedClaim.status}</span></p>
-                <div className="flex gap-1.5">
-                  {STATUS_STEPS.map((s, i) => (
-                    <div key={s} className="flex-1 flex flex-col items-center gap-1">
-                      <div className={`h-1.5 w-full rounded-full transition-all ${STATUS_STEPS.indexOf(s) <= STATUS_STEPS.indexOf(selectedClaim.status) ? 'bg-[#0c2d57]' : 'bg-slate-200'}`}></div>
-                      <span className="text-[9px] text-slate-400 font-semibold hidden sm:block">{s}</span>
-                    </div>
-                  ))}
+              <div className="border-t border-slate-100 pt-4">
+                <p className="text-xs font-bold text-slate-500 uppercase tracking-wide mb-3">Claim Status Timeline</p>
+                {renderStepper(selectedClaim)}
+                <p className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-4 mt-6">Detailed Activity History</p>
+                <div className="max-h-60 overflow-y-auto pr-1">
+                  {renderTimeline(selectedClaim)}
                 </div>
               </div>
 
@@ -768,15 +1203,35 @@ export default function AgentDashboard() {
 
             {/* Decision Buttons — sticky footer */}
             <div className="p-5 border-t border-slate-100 bg-white grid grid-cols-3 gap-3 shrink-0">
-              <button onClick={() => handleStatusUpdate(selectedClaim._id, 'Under Review')} className="px-3 py-2.5 text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200 rounded-xl hover:bg-amber-100 transition-all cursor-pointer flex items-center justify-center gap-1">
-                <Search className="w-3.5 h-3.5" /> Under Review
-              </button>
-              <button onClick={() => handleStatusUpdate(selectedClaim._id, 'Approved')} className="px-3 py-2.5 text-xs font-bold bg-[#0c2d57] text-white rounded-xl hover:bg-[#0c2d57]/90 transition-all shadow-sm cursor-pointer flex items-center justify-center gap-1">
-                <CheckCircle className="w-3.5 h-3.5" /> Approve
-              </button>
-              <button onClick={() => handleStatusUpdate(selectedClaim._id, 'Rejected')} className="px-3 py-2.5 text-xs font-bold bg-red-600 text-white rounded-xl hover:bg-red-700 transition-all shadow-sm cursor-pointer flex items-center justify-center gap-1">
-                <XCircle className="w-3.5 h-3.5" /> Reject
-              </button>
+              {selectedClaim.status === 'Settlement Processing' ? (
+                <>
+                  <button onClick={() => handleStatusUpdate(selectedClaim._id, 'Under Review')} className="px-3 py-2.5 text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200 rounded-xl hover:bg-amber-100 transition-all cursor-pointer flex items-center justify-center gap-1">
+                    <Search className="w-3.5 h-3.5" /> Under Review
+                  </button>
+                  <button onClick={() => handleStatusUpdate(selectedClaim._id, 'Settled')} className="px-3 py-2.5 text-xs font-bold bg-purple-600 text-white rounded-xl hover:bg-purple-700 transition-all shadow-sm cursor-pointer flex items-center justify-center gap-1">
+                    <CheckCircle className="w-3.5 h-3.5" /> Settle Claim
+                  </button>
+                  <button onClick={() => handleStatusUpdate(selectedClaim._id, 'Rejected')} className="px-3 py-2.5 text-xs font-bold bg-red-600 text-white rounded-xl hover:bg-red-700 transition-all shadow-sm cursor-pointer flex items-center justify-center gap-1">
+                    <XCircle className="w-3.5 h-3.5" /> Reject
+                  </button>
+                </>
+              ) : selectedClaim.status === 'Settled' || selectedClaim.status === 'Rejected' ? (
+                <div className="col-span-3 text-center py-2 bg-slate-50 border border-slate-200 rounded-xl text-slate-500 font-bold text-sm">
+                  This claim has been finalized ({selectedClaim.status})
+                </div>
+              ) : (
+                <>
+                  <button onClick={() => handleStatusUpdate(selectedClaim._id, 'Under Review')} className={`px-3 py-2.5 text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200 rounded-xl hover:bg-amber-100 transition-all cursor-pointer flex items-center justify-center gap-1 ${selectedClaim.status === 'Under Review' ? 'opacity-50 cursor-not-allowed' : ''}`} disabled={selectedClaim.status === 'Under Review'}>
+                    <Search className="w-3.5 h-3.5" /> Under Review
+                  </button>
+                  <button onClick={() => handleStatusUpdate(selectedClaim._id, 'Approved')} className={`px-3 py-2.5 text-xs font-bold bg-[#0c2d57] text-white rounded-xl hover:bg-[#0c2d57]/90 transition-all shadow-sm cursor-pointer flex items-center justify-center gap-1 ${selectedClaim.status === 'Approved' ? 'opacity-50 cursor-not-allowed' : ''}`} disabled={selectedClaim.status === 'Approved'}>
+                    <CheckCircle className="w-3.5 h-3.5" /> Approve
+                  </button>
+                  <button onClick={() => handleStatusUpdate(selectedClaim._id, 'Rejected')} className="px-3 py-2.5 text-xs font-bold bg-red-600 text-white rounded-xl hover:bg-red-700 transition-all shadow-sm cursor-pointer flex items-center justify-center gap-1">
+                    <XCircle className="w-3.5 h-3.5" /> Reject
+                  </button>
+                </>
+              )}
             </div>
           </div>
         </div>
