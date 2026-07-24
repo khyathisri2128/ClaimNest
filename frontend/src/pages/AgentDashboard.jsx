@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import api from '../utils/api';
 import socket from '../utils/socket';
+import InsuranceManager from '../components/InsuranceManager';
 
 const STATUS_STYLES = {
   Pending: 'bg-blue-50 text-blue-700 border-blue-200',
@@ -738,6 +739,12 @@ export default function AgentDashboard() {
               </span>
             )}
           </button>
+          <button
+            onClick={() => setActiveTab('insurance')}
+            className={`pb-4 px-1 text-sm font-bold border-b-2 transition-all cursor-pointer ${activeTab === 'insurance' ? 'border-[#0c2d57] text-[#0c2d57]' : 'border-transparent text-slate-500 hover:text-slate-700'}`}
+          >
+            Manage Insurance
+          </button>
           {/* Live Socket Status */}
           <div className={`ml-auto mb-4 flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-full border ${
             socketConnected ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-slate-100 text-slate-500 border-slate-200'
@@ -748,7 +755,7 @@ export default function AgentDashboard() {
           </div>
         </div>
 
-        {activeTab === 'claims' ? (
+        {activeTab === 'claims' && (
           <>
             {/* Stats Cards */}
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
@@ -871,7 +878,9 @@ export default function AgentDashboard() {
           )}
         </div>
           </>
-        ) : (
+        )}
+
+        {activeTab === 'inquiries' && (
           <div className="space-y-6">
             <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
               <div>
@@ -953,6 +962,10 @@ export default function AgentDashboard() {
               </div>
             )}
           </div>
+        )}
+
+        {activeTab === 'insurance' && (
+          <InsuranceManager />
         )}
       </div>
 

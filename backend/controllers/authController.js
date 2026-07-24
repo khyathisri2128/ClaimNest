@@ -1,5 +1,6 @@
 const Customer = require('../models/Customer');
 const Agent = require('../models/Agent');
+const Admin = require('../models/Admin');
 const OTP = require('../models/OTP');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
@@ -62,12 +63,11 @@ exports.registerAgent = async (req, res) => {
     const salt = await bcrypt.genSalt(10);
     const hashedPassword = await bcrypt.hash(password, salt);
 
-    await Agent.create({
-      name, email, password: hashedPassword, employeeId
+    const newAgent = await Agent.create({
+      name, email, password: hashedPassword, employeeId, isVerified: true
     });
 
-    await sendOTPCode(email);
-    res.status(201).json({ message: 'Agent registration successful. Please verify OTP sent to your email.' });
+    res.status(201).json({ message: 'Agent registered successfully.' });
   } catch (error) {
     console.error("Registration Error (Agent):", error);
     res.status(500).json({ message: error.message });
@@ -101,6 +101,7 @@ exports.verifyOTP = async (req, res) => {
 
     let user = await Customer.findOne({ email });
     if (!user) user = await Agent.findOne({ email });
+    if (!user) user = await Admin.findOne({ email });
 
     if (!user) return res.status(404).json({ message: 'User not found' });
 
@@ -129,6 +130,7 @@ exports.login = async (req, res) => {
   try {
     let user = await Customer.findOne({ email });
     if (!user) user = await Agent.findOne({ email });
+    if (!user) user = await Admin.findOne({ email });
 
     if (!user) return res.status(401).json({ message: 'Invalid email or password' });
 
@@ -160,6 +162,7 @@ exports.refresh = async (req, res) => {
     
     let user = await Customer.findById(decoded.id);
     if (!user) user = await Agent.findById(decoded.id);
+    if (!user) user = await Admin.findById(decoded.id);
 
     if (!user) return res.status(401).json({ message: 'User session invalid' });
 

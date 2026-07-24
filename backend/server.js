@@ -57,6 +57,7 @@ app.use('/api/auth', require('./routes/authRoutes'));
 app.use('/api/claims', require('./routes/claimRoutes'));
 app.use('/api/ai', require('./routes/aiRoutes'));
 app.use('/api/inquiries', require('./routes/inquiryRoutes'));
+app.use('/api/insurances', require('./routes/insuranceRoutes'));
 
 const PORT = process.env.PORT || 5000;
 

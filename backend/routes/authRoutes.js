@@ -8,9 +8,10 @@ const {
   login, 
   refresh 
 } = require('../controllers/authController');
+const { protect, authorize } = require('../middlewares/authMiddleware');
 
 router.post('/register', registerCustomer);
-router.post('/register-agent', registerAgent);
+router.post('/register-agent', protect, authorize('Admin'), registerAgent);
 router.post('/login', login);
 router.post('/verify-otp', verifyOTP);
 router.post('/resend-otp', requestNewOTP);

@@ -34,6 +34,7 @@ const CustomerDashboard = lazy(() => import('./pages/CustomerDashboard'));
 const AgentDashboard = lazy(() => import('./pages/AgentDashboard'));
 const AgentConsolePage = lazy(() => import('./pages/AgentConsolePage'));
 const AgentStrategy = lazy(() => import('./pages/AgentStrategy'));
+const AddAgent = lazy(() => import('./pages/AddAgent'));
 
 // Page-level loading skeleton
 function PageLoader() {
@@ -106,6 +107,16 @@ function App() {
                 element={
                   <ProtectedRoute allowedRoles={['Agent']}>
                     <AgentStrategy />
+                  </ProtectedRoute>
+                }
+              />
+
+              {/* Admin Protected Routes */}
+              <Route
+                path="/admin/add-agent"
+                element={
+                  <ProtectedRoute allowedRoles={['Admin']}>
+                    <AddAgent />
                   </ProtectedRoute>
                 }
               />

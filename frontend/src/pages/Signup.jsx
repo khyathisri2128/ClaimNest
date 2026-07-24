@@ -5,12 +5,10 @@ import { registerUser, verifyOTP, resendOTP, clearError, clearSuccess } from '..
 import Captcha from '../components/Captcha';
 
 export default function Signup() {
-  const [role, setRole] = useState('Customer'); // Customer or Agent
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [mobile, setMobile] = useState('');
-  const [employeeId, setEmployeeId] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [captchaVerified, setCaptchaVerified] = useState(false);
   const [otp, setOtp] = useState('');
@@ -31,12 +29,14 @@ export default function Signup() {
   useEffect(() => {
     dispatch(clearError());
     dispatch(clearSuccess());
-  }, [dispatch, role]);
+  }, [dispatch]);
 
   // Navigate to appropriate dashboard once authenticated/verified
   useEffect(() => {
     if (user) {
-      if (user.role === 'Agent') {
+      if (user.role === 'Admin') {
+        navigate('/admin/add-agent');
+      } else if (user.role === 'Agent') {
         navigate('/agent/dashboard');
       } else {
         navigate('/customer/dashboard');
@@ -60,15 +60,10 @@ export default function Signup() {
       name,
       email,
       password,
+      phone: mobile
     };
 
-    if (role === 'Customer') {
-      payload.phone = mobile;
-    } else {
-      payload.employeeId = employeeId;
-    }
-
-    dispatch(registerUser({ role, data: payload }));
+    dispatch(registerUser({ role: 'Customer', data: payload }));
   };
 
   const handleOTPSubmit = (e) => {
@@ -112,34 +107,8 @@ export default function Signup() {
           /* STEP 1: Registration Form */
           <div>
             <div className="mb-8">
-              {/* Role Selection Tabs */}
-              <div className="flex border-b border-gray-200 mb-6">
-                <button
-                  type="button"
-                  onClick={() => setRole('Customer')}
-                  className={`flex-1 pb-3 text-center text-sm font-bold border-b-2 transition-all ${
-                    role === 'Customer'
-                      ? 'border-[#0086ff] text-[#0086ff]'
-                      : 'border-transparent text-gray-400 hover:text-gray-600'
-                  }`}
-                >
-                  Customer Registration
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setRole('Agent')}
-                  className={`flex-1 pb-3 text-center text-sm font-bold border-b-2 transition-all ${
-                    role === 'Agent'
-                      ? 'border-[#0086ff] text-[#0086ff]'
-                      : 'border-transparent text-gray-400 hover:text-gray-600'
-                  }`}
-                >
-                  Agent Registration
-                </button>
-              </div>
-
               <h2 className="text-3xl font-normal text-gray-800 tracking-tight">
-                Create {role} Account
+                Create Account
               </h2>
               <p className="text-sm text-gray-500 mt-2">
                 Register to manage claims and access the dashboard.
@@ -171,32 +140,17 @@ export default function Signup() {
                 />
               </div>
 
-              {/* Conditional Fields based on Role */}
-              {role === 'Customer' ? (
-                /* Mobile Number only for Customer */
-                <div className="relative">
-                  <input
-                    type="tel"
-                    required
-                    value={mobile}
-                    onChange={(e) => setMobile(e.target.value)}
-                    placeholder="Enter Mobile Number *"
-                    className="w-full border-b border-gray-300 py-2.5 outline-none focus:border-[#0086ff] transition-colors text-base bg-transparent placeholder-gray-400"
-                  />
-                </div>
-              ) : (
-                /* Employee ID for Agent */
-                <div className="relative">
-                  <input
-                    type="text"
-                    required
-                    value={employeeId}
-                    onChange={(e) => setEmployeeId(e.target.value)}
-                    placeholder="Enter Employee ID *"
-                    className="w-full border-b border-gray-300 py-2.5 outline-none focus:border-[#0086ff] transition-colors text-base bg-transparent placeholder-gray-400"
-                  />
-                </div>
-              )}
+              {/* Mobile Number for Customer */}
+              <div className="relative">
+                <input
+                  type="tel"
+                  required
+                  value={mobile}
+                  onChange={(e) => setMobile(e.target.value)}
+                  placeholder="Enter Mobile Number *"
+                  className="w-full border-b border-gray-300 py-2.5 outline-none focus:border-[#0086ff] transition-colors text-base bg-transparent placeholder-gray-400"
+                />
+              </div>
 
               {/* Password Input with eye toggle */}
               <div className="relative">
@@ -238,9 +192,7 @@ export default function Signup() {
                   to="/login"
                   className="text-[#0086ff] hover:text-[#005cbf] text-sm font-semibold transition-colors self-start sm:self-center"
                 >
-                  {role === 'Agent'
-                    ? 'Already an Agent? Login here'
-                    : 'Already a Customer? Login here'}
+                  Already have an account? Login here
                 </Link>
 
                 <button

@@ -1,50 +1,48 @@
-import React, { useState, useEffect } from 'react';
-import { useSelector } from 'react-redux';
+import React, { useState, useEffect, useMemo } from 'react';
+import { useSelector, useDispatch } from 'react-redux';
+import { fetchClaims } from '../redux/claimSlice';
 import { Link } from 'react-router-dom';
 import { 
   TrendingUp, ShieldAlert, Users, Award, DollarSign, Calendar, BarChart3, PieChart, 
   Target, Sparkles, ChevronRight, RefreshCw, AlertCircle, PlayCircle, Info, Clock
 } from 'lucide-react';
+import socket from '../utils/socket';
 
 export default function AgentStrategy() {
   const { user } = useSelector(s => s.auth);
+  const { claims } = useSelector(s => s.claims);
+  const dispatch = useDispatch();
   
-  // Real-time simulated states for dynamic dashboard feel
-  const [livePayout, setLivePayout] = useState(14258900);
-  const [liveClaimsProcessed, setLiveClaimsProcessed] = useState(1284);
-  const [liveFraudPrevented, setLiveFraudPrevented] = useState(38);
-  const [activeUsers, setActiveUsers] = useState(148);
   const [isRefreshing, setIsRefreshing] = useState(false);
+  const [activeUsers, setActiveUsers] = useState(0);
 
-  // Simulate real-time claim volume fluctuations
   useEffect(() => {
-    const interval = setInterval(() => {
-      // Small random increments to simulate live activity
-      setLivePayout(prev => prev + Math.floor(Math.random() * 850) + 150);
-      
-      if (Math.random() > 0.7) {
-        setLiveClaimsProcessed(prev => prev + 1);
-      }
-      if (Math.random() > 0.95) {
-        setLiveFraudPrevented(prev => prev + 1);
-      }
-      
-      // Randomly change active online customers/users slightly
-      setActiveUsers(prev => {
-        const change = Math.floor(Math.random() * 5) - 2;
-        const nextVal = prev + change;
-        return nextVal > 120 && nextVal < 180 ? nextVal : prev;
-      });
-    }, 4000);
+    dispatch(fetchClaims());
+    
+    const onConnect = () => setActiveUsers(prev => prev + 1);
+    const onDisconnect = () => setActiveUsers(prev => Math.max(0, prev - 1));
+    const onClaimUpdate = () => dispatch(fetchClaims());
+    
+    socket.on('connect', onConnect);
+    socket.on('disconnect', onDisconnect);
+    socket.on('claimStatusChanged', onClaimUpdate);
+    socket.on('newClaimSubmitted', onClaimUpdate);
+    
+    return () => {
+      socket.off('connect', onConnect);
+      socket.off('disconnect', onDisconnect);
+      socket.off('claimStatusChanged', onClaimUpdate);
+      socket.off('newClaimSubmitted', onClaimUpdate);
+    };
+  }, [dispatch]);
 
-    return () => clearInterval(interval);
-  }, []);
+  const liveClaimsProcessed = useMemo(() => claims.filter(c => c.status !== 'Pending').length, [claims]);
+  const liveFraudPrevented = useMemo(() => claims.filter(c => c.aiAnalysis && c.aiAnalysis.riskScore > 70).length, [claims]);
+  const livePayout = useMemo(() => claims.filter(c => c.status === 'Settled' || c.status === 'Settlement Processing').reduce((sum, c) => sum + (c.claimAmount || 0), 0), [claims]);
 
   const handleManualRefresh = () => {
     setIsRefreshing(true);
-    setTimeout(() => {
-      setIsRefreshing(false);
-    }, 800);
+    dispatch(fetchClaims()).then(() => setIsRefreshing(false));
   };
 
   const strategicGoals = [
@@ -82,12 +80,59 @@ export default function AgentStrategy() {
     }
   ];
 
-  const insuranceStats = [
-    { category: "Health Insurance", share: 45, claims: 578, payout: "₹64.2L", risk: "Low", riskColor: "text-emerald-600" },
-    { category: "Auto Insurance", share: 30, claims: 385, payout: "₹42.8L", risk: "Medium", riskColor: "text-amber-600" },
-    { category: "Home Insurance", share: 15, claims: 192, payout: "₹21.4L", risk: "Low", riskColor: "text-emerald-600" },
-    { category: "Life Insurance", share: 10, claims: 129, payout: "₹14.2L", risk: "High", riskColor: "text-rose-600" }
-  ];
+  const insuranceStats = useMemo(() => {
+    const categories = [
+      { id: 'Health', label: 'Health Insurance' },
+      { id: 'Auto', label: 'Auto Insurance' },
+      { id: 'Home', label: 'Home Insurance' },
+      { id: 'Life', label: 'Life Insurance' }
+    ];
+    
+    const totalClaims = claims.length || 1; // avoid division by zero
+    
+    return categories.map(cat => {
+      const catClaims = claims.filter(c => c.insuranceType === cat.id);
+      const count = catClaims.length;
+      const share = Math.round((count / totalClaims) * 100);
+      
+      const payoutValue = catClaims
+        .filter(c => c.status === 'Settled' || c.status === 'Settlement Processing')
+        .reduce((sum, c) => sum + (c.claimAmount || 0), 0);
+        
+      const formatPayout = (val) => {
+        if (val >= 10000000) return `₹${(val/10000000).toFixed(1)}Cr`;
+        if (val >= 100000) return `₹${(val/100000).toFixed(1)}L`;
+        if (val === 0) return '₹0';
+        return `₹${val.toLocaleString('en-IN')}`;
+      };
+
+      // Calculate avg risk score
+      const claimsWithRisk = catClaims.filter(c => c.aiAnalysis && c.aiAnalysis.riskScore !== undefined);
+      const avgRisk = claimsWithRisk.length > 0 
+        ? claimsWithRisk.reduce((sum, c) => sum + c.aiAnalysis.riskScore, 0) / claimsWithRisk.length 
+        : 0;
+        
+      let riskLabel = "Low";
+      let riskColor = "text-emerald-600";
+      
+      if (avgRisk > 60) {
+        riskLabel = "High";
+        riskColor = "text-rose-600";
+      } else if (avgRisk > 30) {
+        riskLabel = "Medium";
+        riskColor = "text-amber-600";
+      }
+
+      return {
+        category: cat.label,
+        share: share,
+        claims: count,
+        payout: formatPayout(payoutValue),
+        risk: riskLabel,
+        riskColor: riskColor
+      };
+    }).sort((a, b) => b.share - a.share); // Sort by highest share
+  }, [claims]);
 
   return (
     <div className="min-h-screen bg-slate-50 font-sans">

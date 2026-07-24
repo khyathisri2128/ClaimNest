@@ -1,6 +1,7 @@
 const jwt = require('jsonwebtoken');
 const Customer = require('../models/Customer');
 const Agent = require('../models/Agent');
+const Admin = require('../models/Admin');
 
 const protect = async (req, res, next) => {
   let token;
@@ -15,10 +16,13 @@ const protect = async (req, res, next) => {
   try {
     const decoded = jwt.verify(token, process.env.JWT_SECRET);
     
-    // Check in both collections since it could be Customer or Agent
+    // Check in Customer, Agent, or Admin collections
     let user = await Customer.findById(decoded.id).select('-password');
     if (!user) {
       user = await Agent.findById(decoded.id).select('-password');
+    }
+    if (!user) {
+      user = await Admin.findById(decoded.id).select('-password');
     }
 
     if (!user) {

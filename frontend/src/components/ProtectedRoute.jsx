@@ -14,7 +14,9 @@ export default function ProtectedRoute({ children, allowedRoles }) {
 
   if (allowedRoles && !allowedRoles.includes(user.role)) {
     // Role not authorized, redirect to appropriate landing/dashboard
-    if (user.role === 'Agent') {
+    if (user.role === 'Admin') {
+      return <Navigate to="/admin/add-agent" replace />;
+    } else if (user.role === 'Agent') {
       return <Navigate to="/agent/dashboard" replace />;
     } else if (user.role === 'Customer') {
       return <Navigate to="/customer/dashboard" replace />;

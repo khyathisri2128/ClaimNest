@@ -569,9 +569,21 @@ export default function CustomerDashboard() {
       setShowClaimForm(true);
       const params = new URLSearchParams(location.search);
       const type = params.get('type');
+      const amount = params.get('amount');
+      const plan = params.get('plan');
+      
+      let initialData = { ...formData };
+      
       if (type && RECOMMENDATIONS_BY_TYPE[type]) {
-        setFormData(prev => ({ ...prev, insuranceType: type }));
+        initialData.insuranceType = type;
         setRequiredDocs(RECOMMENDATIONS_BY_TYPE[type]);
+      }
+      
+      if (amount) initialData.claimAmount = amount;
+      if (plan) initialData.title = `Claim for ${plan}`;
+      
+      if (type || amount || plan) {
+        setFormData(prev => ({ ...prev, ...initialData }));
       }
     }
   }, [location]);

@@ -5,7 +5,6 @@ import { loginUser, verifyOTP, resendOTP, clearError, clearSuccess } from '../re
 import Captcha from '../components/Captcha';
 
 export default function Login() {
-  const [role, setRole] = useState('Customer'); // Customer or Agent
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -34,7 +33,9 @@ export default function Login() {
   // Navigate to appropriate dashboard once authenticated
   useEffect(() => {
     if (user) {
-      if (user.role === 'Agent') {
+      if (user.role === 'Admin') {
+        navigate('/admin/add-agent');
+      } else if (user.role === 'Agent') {
         navigate('/agent/dashboard');
       } else {
         const params = new URLSearchParams(location.search);
@@ -103,34 +104,8 @@ export default function Login() {
           /* STEP 1: Enter Credentials + Captcha */
           <div>
             <div className="mb-8">
-              {/* Role Selection Tabs */}
-              <div className="flex border-b border-gray-200 mb-6">
-                <button
-                  type="button"
-                  onClick={() => setRole('Customer')}
-                  className={`flex-1 pb-3 text-center text-sm font-bold border-b-2 transition-all ${
-                    role === 'Customer'
-                      ? 'border-[#0086ff] text-[#0086ff]'
-                      : 'border-transparent text-gray-400 hover:text-gray-600'
-                  }`}
-                >
-                  Customer Portal
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setRole('Agent')}
-                  className={`flex-1 pb-3 text-center text-sm font-bold border-b-2 transition-all ${
-                    role === 'Agent'
-                      ? 'border-[#0086ff] text-[#0086ff]'
-                      : 'border-transparent text-gray-400 hover:text-gray-600'
-                  }`}
-                >
-                  Agent Portal
-                </button>
-              </div>
-
               <h2 className="text-3xl font-normal text-gray-800 tracking-tight">
-                Welcome to {role} Portal
+                Welcome back to ClaimNest
               </h2>
               <p className="text-sm text-gray-500 mt-2">
                 Use your registered email and password to log in.
@@ -190,7 +165,7 @@ export default function Login() {
                   to="/signup"
                   className="text-[#0086ff] hover:text-[#005cbf] text-sm font-semibold transition-colors self-start sm:self-center"
                 >
-                  New {role}? Register here
+                  New to ClaimNest? Register here
                 </Link>
 
                 <button

@@ -45,6 +45,10 @@ export default function Navbar() {
       { label: 'About', path: '/about' },
       { label: 'Contact', path: '/contact' },
     ];
+    if (user.role === 'Admin') return [
+      { label: 'Home', path: '/' },
+      { label: 'Add Agent', path: '/admin/add-agent' },
+    ];
     if (user.role === 'Agent') return [
       { label: 'Home', path: '/' },
       { label: 'Manage Claims', path: '/agent/dashboard' },

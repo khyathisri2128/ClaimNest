@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { HeartPulse, Car, Home, Users, ChevronLeft, ChevronRight, CheckCircle, Star, ArrowRight, ShieldCheck, Clock, Banknote, FileText } from 'lucide-react';
+import socket from '../utils/socket';
 
 const INSURANCE_DATA = {
   health: {
@@ -173,6 +174,42 @@ export default function InsurancePage() {
   const { type } = useParams();
   const navigate = useNavigate();
   const data = INSURANCE_DATA[type];
+  
+  const [dynamicPlans, setDynamicPlans] = useState([]);
+  const [loadingPlans, setLoadingPlans] = useState(true);
+
+  const fetchPlans = async () => {
+    try {
+      setLoadingPlans(true);
+      const res = await fetch('http://localhost:5000/api/insurances');
+      const json = await res.json();
+      if (json.success) {
+        // category stored lowercase in DB, type from URL is also lowercase
+        setDynamicPlans(json.data.filter(p => p.category.toLowerCase() === type.toLowerCase()));
+      }
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setLoadingPlans(false);
+    }
+  };
+
+  useEffect(() => {
+    if (data) fetchPlans();
+  }, [type, data]);
+
+  // Real-time: refresh when agent adds/edits/deletes a plan
+  useEffect(() => {
+    const refresh = () => { if (data) fetchPlans(); };
+    socket.on('insuranceCreated', refresh);
+    socket.on('insuranceUpdated', refresh);
+    socket.on('insuranceDeleted', refresh);
+    return () => {
+      socket.off('insuranceCreated', refresh);
+      socket.off('insuranceUpdated', refresh);
+      socket.off('insuranceDeleted', refresh);
+    };
+  }, [type, data]);
 
   useEffect(() => {
     if (!data) navigate('/insurance/health', { replace: true });
@@ -248,32 +285,38 @@ export default function InsurancePage() {
           </div>
         </div>
 
-        {/* Plans */}
+      {/* Plans */}
         <div>
           <div className="text-center mb-10">
             <h2 className="text-3xl font-extrabold text-slate-800">Choose Your Plan</h2>
             <p className="text-slate-500 mt-2">Flexible plans for every need and budget.</p>
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
-            {data.plans.map((plan, i) => (
-              <div key={i} className={`bg-white rounded-2xl border ${i === 1 ? 'border-2 border-[#0c2d57] shadow-xl scale-[1.02]' : 'border-slate-100 shadow-sm'} p-6 flex flex-col relative`}>
-                {i === 1 && <span className="absolute -top-3 left-1/2 -translate-x-1/2 bg-[#0c2d57] text-white text-[11px] font-bold px-4 py-1 rounded-full">Most Popular</span>}
-                <div className={`text-xs font-bold uppercase tracking-wide ${data.accent} mb-2`}>{plan.cover}</div>
-                <h3 className="text-lg font-extrabold text-slate-800 mb-1">{plan.name}</h3>
-                <div className="text-2xl font-extrabold text-slate-900 mb-5">{plan.price}</div>
-                <ul className="space-y-2.5 mb-6 flex-1">
-                  {plan.features.map((f, fi) => (
-                    <li key={fi} className="flex items-center gap-2 text-sm text-slate-600">
-                      <CheckCircle className={`w-4 h-4 ${data.accent} shrink-0`} /> {f}
-                    </li>
-                  ))}
-                </ul>
-                <Link to="/customer/file-claim" className={`block text-center py-2.5 rounded-xl font-bold text-sm transition-all ${i === 1 ? 'bg-[#0c2d57] text-white hover:bg-[#0c2d57]/90' : 'border border-slate-200 text-slate-700 hover:bg-slate-50'}`}>
-                  Get Started <ArrowRight className="inline w-3.5 h-3.5 ml-1" />
-                </Link>
-              </div>
-            ))}
-          </div>
+          {loadingPlans ? (
+            <div className="flex justify-center py-10">
+              <div className="w-8 h-8 border-4 border-[#0c2d57] border-t-transparent rounded-full animate-spin"></div>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
+              {dynamicPlans.map((plan, i) => (
+                <div key={i} className={`bg-white rounded-2xl border ${plan.isPopular ? 'border-2 border-[#0c2d57] shadow-xl scale-[1.02]' : 'border-slate-100 shadow-sm'} p-6 flex flex-col relative`}>
+                  {plan.isPopular && <span className="absolute -top-3 left-1/2 -translate-x-1/2 bg-[#0c2d57] text-white text-[11px] font-bold px-4 py-1 rounded-full">Most Popular</span>}
+                  <div className={`text-xs font-bold uppercase tracking-wide ${data.accent} mb-2`}>{plan.coverAmount}</div>
+                  <h3 className="text-lg font-extrabold text-slate-800 mb-1">{plan.name}</h3>
+                  <div className="text-2xl font-extrabold text-slate-900 mb-5">{plan.price}</div>
+                  <ul className="space-y-2.5 mb-6 flex-1">
+                    {plan.features.map((f, fi) => (
+                      <li key={fi} className="flex items-center gap-2 text-sm text-slate-600">
+                        <CheckCircle className={`w-4 h-4 ${data.accent} shrink-0`} /> {f}
+                      </li>
+                    ))}
+                  </ul>
+                  <Link to={`/customer/file-claim?type=${plan.category.charAt(0).toUpperCase() + plan.category.slice(1)}&amount=${plan.amountLimit}&plan=${plan.name}`} className={`block text-center py-2.5 rounded-xl font-bold text-sm transition-all ${plan.isPopular ? 'bg-[#0c2d57] text-white hover:bg-[#0c2d57]/90' : 'border border-slate-200 text-slate-700 hover:bg-slate-50'}`}>
+                    Get Started <ArrowRight className="inline w-3.5 h-3.5 ml-1" />
+                  </Link>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
 
         {/* Why ClaimNest strip */}
