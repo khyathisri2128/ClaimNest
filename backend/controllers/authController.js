@@ -137,6 +137,15 @@ exports.login = async (req, res) => {
     const isMatch = await bcrypt.compare(password, user.password);
     if (!isMatch) return res.status(401).json({ message: 'Invalid email or password' });
 
+    // If user is an Agent, require Employee ID verification
+    if (user.role === 'Agent') {
+      return res.status(200).json({
+        empIdRequired: true,
+        email,
+        message: 'Credentials valid. Please enter your Employee ID.'
+      });
+    }
+
     // If user is not verified, require OTP verification
     if (!user.isVerified) {
       await OTP.deleteMany({ email }); // clear previous OTPs
@@ -161,6 +170,34 @@ exports.login = async (req, res) => {
     });
   } catch (error) {
     console.error("Login Error:", error);
+    res.status(500).json({ message: error.message });
+  }
+};
+
+// Verify Agent Employee ID
+exports.verifyAgent = async (req, res) => {
+  const { email, employeeId } = req.body;
+  try {
+    const user = await Agent.findOne({ email, employeeId });
+    if (!user) return res.status(400).json({ message: 'Invalid Employee ID' });
+
+    // Mark as verified if they weren't
+    if (!user.isVerified) {
+      user.isVerified = true;
+      await user.save();
+    }
+
+    res.status(200).json({
+      _id: user._id,
+      name: user.name,
+      email: user.email,
+      role: user.role,
+      accessToken: generateAccessToken(user._id),
+      refreshToken: generateRefreshToken(user._id),
+      message: 'Agent login successful'
+    });
+  } catch (error) {
+    console.error("Verify Agent Error:", error);
     res.status(500).json({ message: error.message });
   }
 };

@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { useNavigate, Link, useLocation } from 'react-router-dom';
-import { loginUser, verifyOTP, resendOTP, clearError, clearSuccess } from '../redux/authSlice';
+import { loginUser, verifyOTP, resendOTP, verifyAgentEmpId, resetOtpState, resetEmpIdState, clearError, clearSuccess } from '../redux/authSlice';
 import Captcha from '../components/Captcha';
 
 export default function Login() {
@@ -10,6 +10,7 @@ export default function Login() {
   const [showPassword, setShowPassword] = useState(false);
   const [captchaVerified, setCaptchaVerified] = useState(false);
   const [otp, setOtp] = useState('');
+  const [employeeId, setEmployeeId] = useState('');
   
   const dispatch = useDispatch();
   const navigate = useNavigate();
@@ -19,6 +20,8 @@ export default function Login() {
     user, 
     otpRequired, 
     otpEmail, 
+    empIdRequired,
+    empIdEmail,
     loading, 
     error, 
     successMessage 
@@ -28,6 +31,8 @@ export default function Login() {
   useEffect(() => {
     dispatch(clearError());
     dispatch(clearSuccess());
+    dispatch(resetOtpState());
+    dispatch(resetEmpIdState());
   }, [dispatch]);
 
   // Navigate to appropriate dashboard once authenticated
@@ -76,6 +81,15 @@ export default function Login() {
     dispatch(resendOTP(otpEmail));
   };
 
+  const handleEmpIdSubmit = (e) => {
+    e.preventDefault();
+    if (!employeeId) {
+      alert('Please enter your Employee ID');
+      return;
+    }
+    dispatch(verifyAgentEmpId({ email: empIdEmail, employeeId }));
+  };
+
   return (
     <div className="relative min-h-[calc(100vh-80px)] bg-slate-50 flex items-center justify-center py-8 px-4 sm:px-6 lg:px-8">
       {/* Background Graphic Lines */}
@@ -100,7 +114,7 @@ export default function Login() {
           </div>
         )}
 
-        {!otpRequired ? (
+        {(!otpRequired && !empIdRequired) ? (
           /* STEP 1: Enter Credentials + Captcha */
           <div>
             <div className="mb-8">
@@ -182,7 +196,7 @@ export default function Login() {
               </div>
             </form>
           </div>
-        ) : (
+        ) : otpRequired ? (
           /* STEP 2: Enter OTP */
           <div>
             <div className="mb-8">
@@ -233,6 +247,55 @@ export default function Login() {
                   disabled={otp.length !== 6 || loading}
                   className={`w-full sm:w-auto px-10 py-3 rounded-lg font-bold text-white shadow-md transition-all duration-200 ${
                     otp.length === 6 && !loading
+                      ? 'bg-blue-600 hover:bg-blue-700 shadow-blue-500/25 hover:shadow-lg active:scale-95'
+                      : 'bg-gray-400 cursor-not-allowed opacity-75'
+                  }`}
+                >
+                  {loading ? 'Verifying...' : 'VERIFY & LOGIN'}
+                </button>
+              </div>
+            </form>
+          </div>
+        ) : (
+          /* STEP 3: Enter Employee ID */
+          <div>
+            <div className="mb-8">
+              <h2 className="text-3xl font-normal text-gray-800 tracking-tight">
+                Verify Employee ID
+              </h2>
+              <p className="text-sm text-gray-500 mt-2">
+                Please enter your registered Employee ID to complete verification.
+              </p>
+            </div>
+
+            <form onSubmit={handleEmpIdSubmit} className="space-y-6">
+              {/* Employee ID Input */}
+              <div className="relative">
+                <input
+                  type="text"
+                  required
+                  value={employeeId}
+                  onChange={(e) => setEmployeeId(e.target.value)}
+                  placeholder="Enter Employee ID *"
+                  className="w-full border-b border-gray-300 py-3 text-center tracking-wide text-2xl font-bold outline-none focus:border-[#0086ff] transition-colors bg-transparent placeholder-gray-400"
+                />
+              </div>
+
+              {/* Action Buttons */}
+              <div className="flex flex-col sm:flex-row items-center justify-between gap-4 pt-4 border-t border-slate-100">
+                <button
+                  type="button"
+                  onClick={() => navigate(0)}
+                  className="text-gray-500 hover:text-gray-700 text-sm font-semibold transition-colors self-start sm:self-center"
+                >
+                  Cancel
+                </button>
+
+                <button
+                  type="submit"
+                  disabled={!employeeId || loading}
+                  className={`w-full sm:w-auto px-10 py-3 rounded-lg font-bold text-white shadow-md transition-all duration-200 ${
+                    employeeId && !loading
                       ? 'bg-blue-600 hover:bg-blue-700 shadow-blue-500/25 hover:shadow-lg active:scale-95'
                       : 'bg-gray-400 cursor-not-allowed opacity-75'
                   }`}

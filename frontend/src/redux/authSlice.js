@@ -12,6 +12,8 @@ const initialState = {
   refreshToken: storedRefreshToken,
   otpRequired: false,
   otpEmail: '',
+  empIdRequired: false,
+  empIdEmail: '',
   loading: false,
   error: null,
   successMessage: null,
@@ -51,6 +53,31 @@ export const verifyOTP = createAsyncThunk(
       return data;
     } catch (error) {
       return rejectWithValue(error.response?.data?.message || 'OTP verification failed');
+    }
+  }
+);
+
+// Verify Agent Employee ID for login
+export const verifyAgentEmpId = createAsyncThunk(
+  'auth/verifyAgentEmpId',
+  async ({ email, employeeId }, { rejectWithValue }) => {
+    try {
+      const response = await api.post('/auth/verify-agent', { email, employeeId });
+      const data = response.data; // { _id, name, email, role, accessToken, refreshToken }
+      
+      // Store in local storage on success
+      localStorage.setItem('accessToken', data.accessToken);
+      localStorage.setItem('refreshToken', data.refreshToken);
+      localStorage.setItem('user', JSON.stringify({
+        _id: data._id,
+        name: data.name,
+        email: data.email,
+        role: data.role
+      }));
+      
+      return data;
+    } catch (error) {
+      return rejectWithValue(error.response?.data?.message || 'Employee ID verification failed');
     }
   }
 );
@@ -96,6 +123,10 @@ const authSlice = createSlice({
       state.otpRequired = false;
       state.otpEmail = '';
     },
+    resetEmpIdState: (state) => {
+      state.empIdRequired = false;
+      state.empIdEmail = '';
+    },
     logout: (state) => {
       localStorage.removeItem('accessToken');
       localStorage.removeItem('refreshToken');
@@ -105,6 +136,8 @@ const authSlice = createSlice({
       state.refreshToken = null;
       state.otpRequired = false;
       state.otpEmail = '';
+      state.empIdRequired = false;
+      state.empIdEmail = '';
       state.error = null;
       state.successMessage = null;
     }
@@ -119,8 +152,11 @@ const authSlice = createSlice({
       .addCase(loginUser.fulfilled, (state, action) => {
         state.loading = false;
         state.otpRequired = action.payload.otpRequired;
+        state.empIdRequired = action.payload.empIdRequired;
         if (action.payload.otpRequired) {
           state.otpEmail = action.payload.email;
+        } else if (action.payload.empIdRequired) {
+          state.empIdEmail = action.payload.email;
         } else {
           state.accessToken = action.payload.accessToken;
           state.refreshToken = action.payload.refreshToken;
@@ -196,9 +232,32 @@ const authSlice = createSlice({
       .addCase(resendOTP.rejected, (state, action) => {
         state.loading = false;
         state.error = action.payload;
+      })
+      
+      // Verify Agent Emp ID
+      .addCase(verifyAgentEmpId.pending, (state) => {
+        state.loading = true;
+        state.error = null;
+      })
+      .addCase(verifyAgentEmpId.fulfilled, (state, action) => {
+        state.loading = false;
+        state.empIdRequired = false;
+        state.empIdEmail = '';
+        state.accessToken = action.payload.accessToken;
+        state.refreshToken = action.payload.refreshToken;
+        state.user = {
+          _id: action.payload._id,
+          name: action.payload.name,
+          email: action.payload.email,
+          role: action.payload.role
+        };
+      })
+      .addCase(verifyAgentEmpId.rejected, (state, action) => {
+        state.loading = false;
+        state.error = action.payload;
       });
   },
 });
 
-export const { clearError, clearSuccess, resetOtpState, logout } = authSlice.actions;
+export const { clearError, clearSuccess, resetOtpState, resetEmpIdState, logout } = authSlice.actions;
 export default authSlice.reducer;
