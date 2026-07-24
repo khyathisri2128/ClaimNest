@@ -124,7 +124,7 @@ exports.verifyOTP = async (req, res) => {
   }
 };
 
-// Login (Checks credentials, sends OTP)
+// Login (Checks credentials)
 exports.login = async (req, res) => {
   const { email, password } = req.body;
   try {
@@ -137,14 +137,27 @@ exports.login = async (req, res) => {
     const isMatch = await bcrypt.compare(password, user.password);
     if (!isMatch) return res.status(401).json({ message: 'Invalid email or password' });
 
-    // Generate and send OTP for verification on login
-    await OTP.deleteMany({ email }); // clear previous OTPs
-    await sendOTPCode(email);
+    // If user is not verified, require OTP verification
+    if (!user.isVerified) {
+      await OTP.deleteMany({ email }); // clear previous OTPs
+      await sendOTPCode(email);
+      return res.status(200).json({
+        otpRequired: true,
+        email,
+        message: 'Account not verified. OTP has been sent to your email.'
+      });
+    }
 
+    // Direct login for verified users
     res.status(200).json({
-      otpRequired: true,
-      email,
-      message: 'Credentials valid. OTP has been sent to your email.'
+      otpRequired: false,
+      _id: user._id,
+      name: user.name,
+      email: user.email,
+      role: user.role,
+      accessToken: generateAccessToken(user._id),
+      refreshToken: generateRefreshToken(user._id),
+      message: 'Login successful'
     });
   } catch (error) {
     console.error("Login Error:", error);

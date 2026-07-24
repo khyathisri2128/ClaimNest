@@ -119,7 +119,26 @@ const authSlice = createSlice({
       .addCase(loginUser.fulfilled, (state, action) => {
         state.loading = false;
         state.otpRequired = action.payload.otpRequired;
-        state.otpEmail = action.payload.email;
+        if (action.payload.otpRequired) {
+          state.otpEmail = action.payload.email;
+        } else {
+          state.accessToken = action.payload.accessToken;
+          state.refreshToken = action.payload.refreshToken;
+          state.user = {
+            _id: action.payload._id,
+            name: action.payload.name,
+            email: action.payload.email,
+            role: action.payload.role
+          };
+          localStorage.setItem('accessToken', action.payload.accessToken);
+          localStorage.setItem('refreshToken', action.payload.refreshToken);
+          localStorage.setItem('user', JSON.stringify({
+            _id: action.payload._id,
+            name: action.payload.name,
+            email: action.payload.email,
+            role: action.payload.role
+          }));
+        }
       })
       .addCase(loginUser.rejected, (state, action) => {
         state.loading = false;
